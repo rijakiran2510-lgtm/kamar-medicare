@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Package, AlertTriangle, CalendarClock, Wallet, Plus, Boxes, ShieldAlert, Receipt, TrendingUp, BadgeDollarSign,
+  Package, AlertTriangle, CalendarClock, Plus, Receipt, TrendingUp, BadgeDollarSign,
 } from "lucide-react";
 import {
-  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell,
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
   LineChart, Line,
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
