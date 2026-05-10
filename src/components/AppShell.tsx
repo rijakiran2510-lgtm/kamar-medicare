@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { Pill, LayoutDashboard, Package, LogOut } from "lucide-react";
+import { Pill, LayoutDashboard, Package, LogOut, Truck, Users, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -17,6 +17,9 @@ export function AppShell() {
         <nav className="mt-6 flex flex-col gap-1">
           <NavLink to="/dashboard" icon={LayoutDashboard} label="Dashboard" />
           <NavLink to="/medicines" icon={Package} label="Medicines" />
+          <NavLink to="/billing" icon={Receipt} label="Billing" />
+          <NavLink to="/customers" icon={Users} label="Customers" />
+          <NavLink to="/suppliers" icon={Truck} label="Suppliers" />
         </nav>
         <div className="mt-auto rounded-lg border bg-secondary p-3 text-xs">
           <div className="font-medium text-secondary-foreground">{user?.email}</div>
@@ -52,7 +55,7 @@ export function AppShell() {
 function NavLink({ to, icon: Icon, label }: { to: string; icon: React.ComponentType<{ className?: string }>; label: string }) {
   return (
     <Link
-      to={to}
+      to={to as any}
       className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground transition-colors hover:bg-secondary"
       activeProps={{ className: "bg-secondary text-primary font-medium" }}
     >

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Plus, Search, Loader2 } from "lucide-react";
+import { Plus, Search, Loader2, Pencil, Trash2 } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,12 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/_authenticated/medicines")({ component: MedicinesPage });
 
@@ -35,11 +38,16 @@ const schema = z.object({
   stock: z.coerce.number().int("Whole number").min(0, "Must be ≥ 0"),
 });
 
+type FormValues = { name: string; expiry_date: string; cost_price: string; selling_price: string; stock: string };
+const empty: FormValues = { name: "", expiry_date: "", cost_price: "", selling_price: "", stock: "" };
+
 function MedicinesPage() {
   const [items, setItems] = useState<Medicine[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+  const [editing, setEditing] = useState<Medicine | null>(null);
   const [open, setOpen] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -51,8 +59,16 @@ function MedicinesPage() {
     if (error) return toast.error(error.message);
     setItems(data ?? []);
   }
-
   useEffect(() => { load(); }, []);
+
+  async function handleDelete() {
+    if (!deleteId) return;
+    const { error } = await supabase.from("medicines").delete().eq("id", deleteId);
+    setDeleteId(null);
+    if (error) return toast.error(error.message);
+    toast.success("Medicine deleted");
+    load();
+  }
 
   const filtered = items.filter((m) => m.name.toLowerCase().includes(q.toLowerCase()));
 
@@ -61,14 +77,11 @@ function MedicinesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Medicines</h1>
-          <p className="text-sm text-muted-foreground">Add and manage your medicine catalog.</p>
+          <p className="text-sm text-muted-foreground">Add, edit and remove medicines from your catalog.</p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button><Plus className="mr-2 h-4 w-4" />Add medicine</Button>
-          </DialogTrigger>
-          <AddMedicineDialog onSaved={() => { setOpen(false); load(); }} />
-        </Dialog>
+        <Button onClick={() => { setEditing(null); setOpen(true); }}>
+          <Plus className="mr-2 h-4 w-4" />Add medicine
+        </Button>
       </div>
 
       <div className="relative max-w-sm">
@@ -85,15 +98,16 @@ function MedicinesPage() {
               <TableHead className="text-right">Cost (₨)</TableHead>
               <TableHead className="text-right">Selling (₨)</TableHead>
               <TableHead className="text-right">Stock</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow><TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
+              <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
                 <Loader2 className="mx-auto h-5 w-5 animate-spin" />
               </TableCell></TableRow>
             ) : filtered.length === 0 ? (
-              <TableRow><TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
+              <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
                 No medicines yet.
               </TableCell></TableRow>
             ) : filtered.map((m) => {
@@ -112,24 +126,69 @@ function MedicinesPage() {
                   <TableCell className="text-right">
                     <span className={lowStock ? "text-destructive font-medium" : ""}>{m.stock}</span>
                   </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button size="sm" variant="ghost" onClick={() => { setEditing(m); setOpen(true); }}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setDeleteId(m.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
                 </TableRow>
               );
             })}
           </TableBody>
         </Table>
       </div>
+
+      <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setEditing(null); }}>
+        <MedicineDialog
+          editing={editing}
+          onSaved={() => { setOpen(false); setEditing(null); load(); }}
+        />
+      </Dialog>
+
+      <AlertDialog open={!!deleteId} onOpenChange={(v) => !v && setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this medicine?</AlertDialogTitle>
+            <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
 
-function AddMedicineDialog({ onSaved }: { onSaved: () => void }) {
+function MedicineDialog({ editing, onSaved }: { editing: Medicine | null; onSaved: () => void }) {
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ name: "", expiry_date: "", cost_price: "", selling_price: "", stock: "" });
+  const [form, setForm] = useState<FormValues>(empty);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  function set<K extends keyof typeof form>(k: K, v: string) {
-    setForm((f) => ({ ...f, [k]: v }));
-  }
+  useEffect(() => {
+    if (editing) {
+      setForm({
+        name: editing.name,
+        expiry_date: editing.expiry_date,
+        cost_price: String(editing.cost_price),
+        selling_price: String(editing.selling_price),
+        stock: String(editing.stock),
+      });
+    } else {
+      setForm(empty);
+    }
+    setErrors({});
+  }, [editing]);
+
+  function set<K extends keyof FormValues>(k: K, v: string) { setForm((f) => ({ ...f, [k]: v })); }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -142,13 +201,26 @@ function AddMedicineDialog({ onSaved }: { onSaved: () => void }) {
     }
     setErrors({});
     setBusy(true);
+
+    if (editing) {
+      const { error } = await supabase.from("medicines").update(parsed.data).eq("id", editing.id);
+      setBusy(false);
+      if (error) {
+        if (error.code === "23505") return toast.error("A medicine with this name already exists.");
+        return toast.error(error.message);
+      }
+      toast.success("Medicine updated");
+      onSaved();
+      return;
+    }
+
     const { data: u } = await supabase.auth.getUser();
-    const { error } = await supabase.from("medicines").insert({
-      ...parsed.data,
-      created_by: u.user?.id ?? null,
-    });
+    const { error } = await supabase.from("medicines").insert({ ...parsed.data, created_by: u.user?.id ?? null });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) {
+      if (error.code === "23505") return toast.error("A medicine with this name already exists.");
+      return toast.error(error.message);
+    }
     toast.success("Medicine added");
     onSaved();
   }
@@ -156,7 +228,7 @@ function AddMedicineDialog({ onSaved }: { onSaved: () => void }) {
   return (
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Add medicine</DialogTitle>
+        <DialogTitle>{editing ? "Edit medicine" : "Add medicine"}</DialogTitle>
         <DialogDescription>All fields are required.</DialogDescription>
       </DialogHeader>
       <form onSubmit={onSubmit} className="space-y-4">
@@ -178,7 +250,7 @@ function AddMedicineDialog({ onSaved }: { onSaved: () => void }) {
           <Input type="number" min="0" step="1" required value={form.stock} onChange={(e) => set("stock", e.target.value)} />
         </Field>
         <DialogFooter>
-          <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save medicine"}</Button>
+          <Button type="submit" disabled={busy}>{busy ? "Saving…" : editing ? "Update medicine" : "Save medicine"}</Button>
         </DialogFooter>
       </form>
     </DialogContent>
