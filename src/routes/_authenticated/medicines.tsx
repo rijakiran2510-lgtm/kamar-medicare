@@ -4,7 +4,7 @@ import { Plus, Search, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
+import { formatPKR } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,7 +36,6 @@ const schema = z.object({
 });
 
 function MedicinesPage() {
-  const { isAdmin } = useAuth();
   const [items, setItems] = useState<Medicine[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -64,16 +63,12 @@ function MedicinesPage() {
           <h1 className="text-2xl font-semibold">Medicines</h1>
           <p className="text-sm text-muted-foreground">Add and manage your medicine catalog.</p>
         </div>
-        {isAdmin ? (
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button><Plus className="mr-2 h-4 w-4" />Add medicine</Button>
-            </DialogTrigger>
-            <AddMedicineDialog onSaved={() => { setOpen(false); load(); }} />
-          </Dialog>
-        ) : (
-          <Badge variant="secondary">Read-only (staff role)</Badge>
-        )}
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button><Plus className="mr-2 h-4 w-4" />Add medicine</Button>
+          </DialogTrigger>
+          <AddMedicineDialog onSaved={() => { setOpen(false); load(); }} />
+        </Dialog>
       </div>
 
       <div className="relative max-w-sm">
@@ -87,8 +82,8 @@ function MedicinesPage() {
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Expiry</TableHead>
-              <TableHead className="text-right">Cost</TableHead>
-              <TableHead className="text-right">Selling</TableHead>
+              <TableHead className="text-right">Cost (₨)</TableHead>
+              <TableHead className="text-right">Selling (₨)</TableHead>
               <TableHead className="text-right">Stock</TableHead>
             </TableRow>
           </TableHeader>
@@ -112,8 +107,8 @@ function MedicinesPage() {
                       {new Date(m.expiry_date).toLocaleDateString()}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right">{Number(m.cost_price).toFixed(2)}</TableCell>
-                  <TableCell className="text-right">{Number(m.selling_price).toFixed(2)}</TableCell>
+                  <TableCell className="text-right">{formatPKR(m.cost_price)}</TableCell>
+                  <TableCell className="text-right">{formatPKR(m.selling_price)}</TableCell>
                   <TableCell className="text-right">
                     <span className={lowStock ? "text-destructive font-medium" : ""}>{m.stock}</span>
                   </TableCell>
