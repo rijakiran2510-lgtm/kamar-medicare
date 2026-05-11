@@ -219,6 +219,7 @@ function BillingPage() {
           </div>
           {customerId === "walk-in" && (
             <div className="space-y-2">
+              <p className="text-xs text-muted-foreground">Name is optional. A daily customer number (Customer 1, 2, 3…) is assigned automatically.</p>
               <Input placeholder="Customer name (optional)" value={walkInName} onChange={(e) => setWalkInName(e.target.value)} />
               <Input placeholder="Phone (optional)" value={walkInPhone} onChange={(e) => setWalkInPhone(e.target.value)} />
             </div>
