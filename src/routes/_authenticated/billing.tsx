@@ -296,7 +296,8 @@ function BillingPage() {
                 <div className="text-xs text-muted-foreground">{new Date(printSale.sale.created_at).toLocaleString()}</div>
               </div>
               <div className="border-t pt-2">
-                <div><span className="text-muted-foreground">Customer:</span> {printSale.sale.customer_name || "Walk-in"}</div>
+                <div><span className="text-muted-foreground">Customer:</span> Customer {printSale.sale.daily_customer_no ?? "—"}{printSale.sale.customer_name ? ` (${printSale.sale.customer_name})` : ""}</div>
+                <div><span className="text-muted-foreground">Date:</span> {printSale.sale.sale_date}</div>
                 <div><span className="text-muted-foreground">Payment:</span> {printSale.sale.payment_method}</div>
               </div>
               <table className="w-full text-xs">
