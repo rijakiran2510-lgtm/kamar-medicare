@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { Pill, LayoutDashboard, Package, LogOut, Truck, Users, Receipt } from "lucide-react";
+import { Pill, LayoutDashboard, Package, LogOut, Truck, Users, Receipt, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 
