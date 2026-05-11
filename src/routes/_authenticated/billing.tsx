@@ -24,7 +24,7 @@ type Customer = { id: string; name: string; phone: string | null };
 type LineItem = { medicine_id: string; name: string; quantity: number; unit_cost: number; unit_price: number };
 type RecentSale = {
   id: string; invoice_no: number; created_at: string; total: number; profit: number;
-  customer_name: string | null; payment_method: string;
+  customer_name: string | null; payment_method: string; daily_customer_no: number | null; sale_date: string;
 };
 
 function BillingPage() {
