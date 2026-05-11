@@ -209,11 +209,13 @@ export type Database = {
           customer_id: string | null
           customer_name: string | null
           customer_phone: string | null
+          daily_customer_no: number | null
           discount: number
           id: string
           invoice_no: number
           payment_method: string
           profit: number
+          sale_date: string
           subtotal: number
           tax: number
           total: number
@@ -224,11 +226,13 @@ export type Database = {
           customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
+          daily_customer_no?: number | null
           discount?: number
           id?: string
           invoice_no?: number
           payment_method?: string
           profit?: number
+          sale_date?: string
           subtotal?: number
           tax?: number
           total?: number
@@ -239,11 +243,13 @@ export type Database = {
           customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
+          daily_customer_no?: number | null
           discount?: number
           id?: string
           invoice_no?: number
           payment_method?: string
           profit?: number
+          sale_date?: string
           subtotal?: number
           tax?: number
           total?: number

@@ -24,7 +24,7 @@ type Customer = { id: string; name: string; phone: string | null };
 type LineItem = { medicine_id: string; name: string; quantity: number; unit_cost: number; unit_price: number };
 type RecentSale = {
   id: string; invoice_no: number; created_at: string; total: number; profit: number;
-  customer_name: string | null; payment_method: string;
+  customer_name: string | null; payment_method: string; daily_customer_no: number | null; sale_date: string;
 };
 
 function BillingPage() {
@@ -47,7 +47,7 @@ function BillingPage() {
     const [m, c, s] = await Promise.all([
       supabase.from("medicines").select("id,name,cost_price,selling_price,stock").order("name"),
       supabase.from("customers").select("id,name,phone").order("name"),
-      supabase.from("sales").select("id,invoice_no,created_at,total,profit,customer_name,payment_method").order("created_at", { ascending: false }).limit(10),
+      supabase.from("sales").select("id,invoice_no,created_at,total,profit,customer_name,payment_method,daily_customer_no,sale_date").order("created_at", { ascending: false }).limit(10),
     ]);
     setMeds((m.data as Med[]) ?? []);
     setCustomers((c.data as Customer[]) ?? []);
@@ -88,8 +88,8 @@ function BillingPage() {
     setBusy(true);
 
     let cust: Customer | null = null;
-    let cName = walkInName || "Walk-in";
-    let cPhone = walkInPhone || null;
+    let cName: string | null = walkInName.trim() || null;
+    let cPhone: string | null = walkInPhone.trim() || null;
     if (customerId !== "walk-in") {
       cust = customers.find((c) => c.id === customerId) ?? null;
       cName = cust?.name ?? cName;
@@ -108,7 +108,7 @@ function BillingPage() {
       profit,
       payment_method: paymentMethod,
       created_by: u.user?.id ?? null,
-    }).select("id,invoice_no,created_at,total,profit,customer_name,payment_method").single();
+    }).select("id,invoice_no,created_at,total,profit,customer_name,payment_method,daily_customer_no,sale_date").single();
 
     if (saleErr || !sale) {
       setBusy(false);
@@ -129,10 +129,19 @@ function BillingPage() {
     setBusy(false);
     if (itErr) return toast.error(itErr.message);
 
-    toast.success(`Invoice #${sale.invoice_no} created`);
+    toast.success(`Invoice #${sale.invoice_no} — Customer #${(sale as RecentSale).daily_customer_no}`);
     setPrintSale({ sale: sale as RecentSale, items: [...items] });
     setItems([]); setDiscount("0"); setTaxPct("0"); setWalkInName(""); setWalkInPhone("");
     load();
+  }
+
+  async function openPrint(s: RecentSale) {
+    const { data } = await supabase.from("sale_items").select("medicine_id,medicine_name,quantity,unit_cost,unit_price").eq("sale_id", s.id);
+    const lines: LineItem[] = (data ?? []).map((r: any) => ({
+      medicine_id: r.medicine_id ?? "", name: r.medicine_name, quantity: r.quantity,
+      unit_cost: Number(r.unit_cost), unit_price: Number(r.unit_price),
+    }));
+    setPrintSale({ sale: s, items: lines });
   }
 
   return (
@@ -210,6 +219,7 @@ function BillingPage() {
           </div>
           {customerId === "walk-in" && (
             <div className="space-y-2">
+              <p className="text-xs text-muted-foreground">Name is optional. A daily customer number (Customer 1, 2, 3…) is assigned automatically.</p>
               <Input placeholder="Customer name (optional)" value={walkInName} onChange={(e) => setWalkInName(e.target.value)} />
               <Input placeholder="Phone (optional)" value={walkInPhone} onChange={(e) => setWalkInPhone(e.target.value)} />
             </div>
@@ -250,23 +260,27 @@ function BillingPage() {
             <TableRow>
               <TableHead>Invoice</TableHead>
               <TableHead>Date</TableHead>
-              <TableHead>Customer</TableHead>
+              <TableHead>Customer #</TableHead>
+              <TableHead>Name</TableHead>
               <TableHead>Method</TableHead>
               <TableHead className="text-right">Total</TableHead>
               <TableHead className="text-right">Profit</TableHead>
+              <TableHead></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {recent.length === 0 ? (
-              <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No invoices yet.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={8} className="py-8 text-center text-muted-foreground">No invoices yet.</TableCell></TableRow>
             ) : recent.map((s) => (
               <TableRow key={s.id}>
                 <TableCell>#{s.invoice_no}</TableCell>
                 <TableCell>{new Date(s.created_at).toLocaleString()}</TableCell>
-                <TableCell>{s.customer_name || "Walk-in"}</TableCell>
+                <TableCell className="font-medium">Customer {s.daily_customer_no ?? "—"}</TableCell>
+                <TableCell className="text-muted-foreground">{s.customer_name || "—"}</TableCell>
                 <TableCell className="capitalize">{s.payment_method}</TableCell>
                 <TableCell className="text-right">{formatPKR(s.total)}</TableCell>
                 <TableCell className="text-right">{formatPKR(s.profit)}</TableCell>
+                <TableCell className="text-right"><Button size="sm" variant="ghost" onClick={() => openPrint(s)}><Printer className="h-4 w-4" /></Button></TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -283,7 +297,8 @@ function BillingPage() {
                 <div className="text-xs text-muted-foreground">{new Date(printSale.sale.created_at).toLocaleString()}</div>
               </div>
               <div className="border-t pt-2">
-                <div><span className="text-muted-foreground">Customer:</span> {printSale.sale.customer_name || "Walk-in"}</div>
+                <div><span className="text-muted-foreground">Customer:</span> Customer {printSale.sale.daily_customer_no ?? "—"}{printSale.sale.customer_name ? ` (${printSale.sale.customer_name})` : ""}</div>
+                <div><span className="text-muted-foreground">Date:</span> {printSale.sale.sale_date}</div>
                 <div><span className="text-muted-foreground">Payment:</span> {printSale.sale.payment_method}</div>
               </div>
               <table className="w-full text-xs">

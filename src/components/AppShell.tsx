@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { Pill, LayoutDashboard, Package, LogOut, Truck, Users, Receipt } from "lucide-react";
+import { Pill, LayoutDashboard, Package, LogOut, Truck, Users, Receipt, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -20,6 +20,7 @@ export function AppShell() {
           <NavLink to="/billing" icon={Receipt} label="Billing" />
           <NavLink to="/customers" icon={Users} label="Customers" />
           <NavLink to="/suppliers" icon={Truck} label="Suppliers" />
+          <NavLink to="/reports" icon={BarChart3} label="Reports" />
         </nav>
         <div className="mt-auto rounded-lg border bg-secondary p-3 text-xs">
           <div className="font-medium text-secondary-foreground">{user?.email}</div>
