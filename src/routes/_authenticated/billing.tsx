@@ -88,8 +88,8 @@ function BillingPage() {
     setBusy(true);
 
     let cust: Customer | null = null;
-    let cName = walkInName || "Walk-in";
-    let cPhone = walkInPhone || null;
+    let cName: string | null = walkInName.trim() || null;
+    let cPhone: string | null = walkInPhone.trim() || null;
     if (customerId !== "walk-in") {
       cust = customers.find((c) => c.id === customerId) ?? null;
       cName = cust?.name ?? cName;
@@ -108,7 +108,7 @@ function BillingPage() {
       profit,
       payment_method: paymentMethod,
       created_by: u.user?.id ?? null,
-    }).select("id,invoice_no,created_at,total,profit,customer_name,payment_method").single();
+    }).select("id,invoice_no,created_at,total,profit,customer_name,payment_method,daily_customer_no,sale_date").single();
 
     if (saleErr || !sale) {
       setBusy(false);
@@ -129,10 +129,19 @@ function BillingPage() {
     setBusy(false);
     if (itErr) return toast.error(itErr.message);
 
-    toast.success(`Invoice #${sale.invoice_no} created`);
+    toast.success(`Invoice #${sale.invoice_no} — Customer #${(sale as RecentSale).daily_customer_no}`);
     setPrintSale({ sale: sale as RecentSale, items: [...items] });
     setItems([]); setDiscount("0"); setTaxPct("0"); setWalkInName(""); setWalkInPhone("");
     load();
+  }
+
+  async function openPrint(s: RecentSale) {
+    const { data } = await supabase.from("sale_items").select("medicine_id,medicine_name,quantity,unit_cost,unit_price").eq("sale_id", s.id);
+    const lines: LineItem[] = (data ?? []).map((r: any) => ({
+      medicine_id: r.medicine_id ?? "", name: r.medicine_name, quantity: r.quantity,
+      unit_cost: Number(r.unit_cost), unit_price: Number(r.unit_price),
+    }));
+    setPrintSale({ sale: s, items: lines });
   }
 
   return (
