@@ -259,23 +259,27 @@ function BillingPage() {
             <TableRow>
               <TableHead>Invoice</TableHead>
               <TableHead>Date</TableHead>
-              <TableHead>Customer</TableHead>
+              <TableHead>Customer #</TableHead>
+              <TableHead>Name</TableHead>
               <TableHead>Method</TableHead>
               <TableHead className="text-right">Total</TableHead>
               <TableHead className="text-right">Profit</TableHead>
+              <TableHead></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {recent.length === 0 ? (
-              <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No invoices yet.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={8} className="py-8 text-center text-muted-foreground">No invoices yet.</TableCell></TableRow>
             ) : recent.map((s) => (
               <TableRow key={s.id}>
                 <TableCell>#{s.invoice_no}</TableCell>
                 <TableCell>{new Date(s.created_at).toLocaleString()}</TableCell>
-                <TableCell>{s.customer_name || "Walk-in"}</TableCell>
+                <TableCell className="font-medium">Customer {s.daily_customer_no ?? "—"}</TableCell>
+                <TableCell className="text-muted-foreground">{s.customer_name || "—"}</TableCell>
                 <TableCell className="capitalize">{s.payment_method}</TableCell>
                 <TableCell className="text-right">{formatPKR(s.total)}</TableCell>
                 <TableCell className="text-right">{formatPKR(s.profit)}</TableCell>
+                <TableCell className="text-right"><Button size="sm" variant="ghost" onClick={() => openPrint(s)}><Printer className="h-4 w-4" /></Button></TableCell>
               </TableRow>
             ))}
           </TableBody>
