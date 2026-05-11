@@ -47,7 +47,7 @@ function BillingPage() {
     const [m, c, s] = await Promise.all([
       supabase.from("medicines").select("id,name,cost_price,selling_price,stock").order("name"),
       supabase.from("customers").select("id,name,phone").order("name"),
-      supabase.from("sales").select("id,invoice_no,created_at,total,profit,customer_name,payment_method").order("created_at", { ascending: false }).limit(10),
+      supabase.from("sales").select("id,invoice_no,created_at,total,profit,customer_name,payment_method,daily_customer_no,sale_date").order("created_at", { ascending: false }).limit(10),
     ]);
     setMeds((m.data as Med[]) ?? []);
     setCustomers((c.data as Customer[]) ?? []);
